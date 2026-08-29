@@ -1,0 +1,21 @@
+[package]
+name = "nimbledb-core"
+description = "NimbleDB storage engine — B-Tree, buffer pool, WAL, catalog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+bincode = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+tempfile = "3"
+
+[[bench]]
+name = "storage_bench"
+harness = false

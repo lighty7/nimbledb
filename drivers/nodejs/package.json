@@ -1,0 +1,17 @@
+{
+  "name": "nimbledb",
+  "version": "0.1.0",
+  "description": "Official Node.js driver for NimbleDB",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": ["database", "nimbledb", "sql"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  }
+}

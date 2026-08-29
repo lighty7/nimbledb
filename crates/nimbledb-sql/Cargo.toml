@@ -1,0 +1,17 @@
+[package]
+name = "nimbledb-sql"
+description = "NimbleDB SQL layer — parser, binder, planner, optimizer, executor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nimbledb-core = { path = "../nimbledb-core" }
+sqlparser = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

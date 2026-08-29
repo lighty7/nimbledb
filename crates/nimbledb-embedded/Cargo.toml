@@ -1,0 +1,16 @@
+[package]
+name = "nimbledb-embedded"
+description = "NimbleDB embedded mode — C ABI FFI layer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "nimbledb"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+nimbledb-core = { path = "../nimbledb-core" }
+nimbledb-sql = { path = "../nimbledb-sql" }
+thiserror = { workspace = true }
+anyhow = { workspace = true }

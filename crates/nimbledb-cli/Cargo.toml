@@ -1,0 +1,19 @@
+[package]
+name = "nimbledb-cli"
+description = "NimbleDB command-line client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "nimble"
+path = "src/main.rs"
+
+[dependencies]
+nimbledb-server = { path = "../nimbledb-server" }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+rustyline = "13"
