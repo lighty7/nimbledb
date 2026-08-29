@@ -1,6 +1,7 @@
 //! Core data types for NimbleDB.
 
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 /// All scalar value types NimbleDB supports.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -42,3 +43,27 @@ impl Value {
         }
     }
 }
+
+impl fmt::Display for Value {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Value::Integer(v) => write!(f, "{v}"),
+            Value::BigInt(v) => write!(f, "{v}"),
+            Value::Float(v) => write!(f, "{v}"),
+            Value::Double(v) => write!(f, "{v}"),
+            Value::Text(v) => write!(f, "{v}"),
+            Value::Boolean(v) => write!(f, "{v}"),
+            Value::Blob(bytes) => {
+                write!(f, "x'")?;
+                for b in bytes {
+                    write!(f, "{b:02x}")?;
+                }
+                write!(f, "'")
+            }
+            Value::Null => write!(f, "NULL"),
+        }
+    }
+}
+
+/// A single row: one value per column, in schema column order.
+pub type Row = Vec<Value>;

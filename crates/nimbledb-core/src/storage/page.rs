@@ -2,10 +2,11 @@
 //!
 //! Layout:
 //! ```text
-//! [ PageHeader 16B | SlotArray → | ← free space ← | Tuples ]
+//! [ PageHeader 24B | SlotArray → | ← free space ← | Tuples ]
 //! ```
 //!
-//! - `PageHeader`: page_id (4B) + lsn (8B) + num_slots (2B) + free_space_offset (2B)
+//! - `PageHeader`: page_id (4B) + next_page_id (4B) + lsn (8B) + num_slots (2B)
+//!   + free_space_offset (2B) + reserved (4B)
 //! - `SlotArray`: one `(offset, length)` pair per tuple (4B each), packed from the
 //!   start of the page after the header
 //! - Tuples: variable-length byte slices, packed from the end of the page downward
@@ -16,6 +17,8 @@
 //! disk (or read back) as-is via [`Page::to_bytes`] / [`Page::from_bytes`].
 //!
 //! ## Phase 1 notes
+//! - `next_page_id` links pages into chains (table heap pages, catalog pages).
+//!   `0` means "no next page".
 //! - Deletes mark the slot as empty and compact the slot array downward; the
 //!   tuple bytes themselves are not reclaimed yet (compaction is a future step).
 //! - Stored tuple lengths are `u16`, so a single tuple cannot exceed 65535 bytes;
@@ -24,10 +27,13 @@
 pub const PAGE_SIZE: usize = 4096;
 
 /// Size of the fixed page header in bytes.
-pub const HEADER_SIZE: usize = 16;
+pub const HEADER_SIZE: usize = 24;
 
 /// Size of a single slot entry (`offset` 2B + `length` 2B) in bytes.
 pub const SLOT_SIZE: usize = 4;
+
+/// Sentinel meaning "no next page" in a page chain.
+pub const NO_NEXT_PAGE: PageId = 0;
 
 pub type PageId = u32;
 
@@ -35,6 +41,7 @@ pub type PageId = u32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PageHeader {
     pub page_id: PageId,
+    pub next_page_id: PageId,
     pub lsn: u64,
     pub num_slots: u16,
     pub free_space_offset: u16,
@@ -67,6 +74,7 @@ impl Page {
         };
         page.write_header(&PageHeader {
             page_id: id,
+            next_page_id: NO_NEXT_PAGE,
             lsn: 0,
             num_slots: 0,
             free_space_offset: PAGE_SIZE as u16,
@@ -96,6 +104,17 @@ impl Page {
     pub fn set_lsn(&mut self, lsn: u64) {
         let mut header = self.read_header();
         header.lsn = lsn;
+        self.write_header(&header);
+    }
+
+    /// Page linked after this one in its chain; [`NO_NEXT_PAGE`] when none.
+    pub fn next_page_id(&self) -> PageId {
+        self.read_header().next_page_id
+    }
+
+    pub fn set_next_page(&mut self, page_id: PageId) {
+        let mut header = self.read_header();
+        header.next_page_id = page_id;
         self.write_header(&header);
     }
 
@@ -199,17 +218,19 @@ impl Page {
     fn read_header(&self) -> PageHeader {
         PageHeader {
             page_id: u32::from_le_bytes(self.data[0..4].try_into().unwrap()),
-            lsn: u64::from_le_bytes(self.data[4..12].try_into().unwrap()),
-            num_slots: u16::from_le_bytes(self.data[12..14].try_into().unwrap()),
-            free_space_offset: u16::from_le_bytes(self.data[14..16].try_into().unwrap()),
+            next_page_id: u32::from_le_bytes(self.data[4..8].try_into().unwrap()),
+            lsn: u64::from_le_bytes(self.data[8..16].try_into().unwrap()),
+            num_slots: u16::from_le_bytes(self.data[16..18].try_into().unwrap()),
+            free_space_offset: u16::from_le_bytes(self.data[18..20].try_into().unwrap()),
         }
     }
 
     fn write_header(&mut self, header: &PageHeader) {
         self.data[0..4].copy_from_slice(&header.page_id.to_le_bytes());
-        self.data[4..12].copy_from_slice(&header.lsn.to_le_bytes());
-        self.data[12..14].copy_from_slice(&header.num_slots.to_le_bytes());
-        self.data[14..16].copy_from_slice(&header.free_space_offset.to_le_bytes());
+        self.data[4..8].copy_from_slice(&header.next_page_id.to_le_bytes());
+        self.data[8..16].copy_from_slice(&header.lsn.to_le_bytes());
+        self.data[16..18].copy_from_slice(&header.num_slots.to_le_bytes());
+        self.data[18..20].copy_from_slice(&header.free_space_offset.to_le_bytes());
     }
 }
 
@@ -223,10 +244,19 @@ mod tests {
         assert_eq!(page.id, 7);
         let header = page.header();
         assert_eq!(header.page_id, 7);
+        assert_eq!(header.next_page_id, NO_NEXT_PAGE);
         assert_eq!(header.lsn, 0);
         assert_eq!(header.num_slots, 0);
         assert_eq!(header.free_space_offset, PAGE_SIZE as u16);
         assert_eq!(page.free_space(), PAGE_SIZE - HEADER_SIZE);
+    }
+
+    #[test]
+    fn next_page_link_persists() {
+        let mut page = Page::new(1);
+        page.set_next_page(5);
+        assert_eq!(page.next_page_id(), 5);
+        assert_eq!(Page::from_bytes(page.to_bytes()).next_page_id(), 5);
     }
 
     #[test]

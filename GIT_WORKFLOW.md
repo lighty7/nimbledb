@@ -39,15 +39,20 @@ main
 ├── phase-2          Phase 2 (created when phase-1 merges)
 ├── phase-3          ...and so on
 │
-└── phase-1/feature-name    Feature branch off the active phase branch
-    phase-1/fix-name        Fix branch off the active phase branch
+└── phase1/feature-name    Feature branch off the active phase branch
+    phase1/fix-name        Fix branch off the active phase branch
 ```
+
+> **Naming note:** `phase-N/slug` (e.g. `phase-1/foo`) is **not valid** — git treats
+> `/` as a namespace delimiter, so a branch named `phase-1/foo` conflicts with the
+> existing `phase-1` branch. Use `phase1/slug` (no dash before the slash), which
+> CI also matches via the `phase-*` trigger.
 
 ### Rules
 
 - `main` — protected. Only merged into via PR from a phase branch.
 - `phase-N` — the active development branch. One at a time.
-- `phase-N/slug` — your working branch. Branch off `phase-N`, PR back into `phase-N`.
+- `phase1/slug` — your working branch. Branch off `phase-N`, PR back into `phase-N`.
 - Never branch off `main` for features. Always branch off the active phase branch.
 
 ---
@@ -75,16 +80,16 @@ git checkout phase-1
 git pull origin phase-1
 
 # 3. Create your working branch
-git checkout -b phase-1/implement-page-struct
+git checkout -b phase1/implement-page-struct
 
 # 4. Work. Commit often.
 git add crates/nimbledb-core/src/storage/page.rs
 git commit -m "feat(core): implement Page struct with slot array layout"
 
 # 5. Push your branch
-git push origin phase-1/implement-page-struct
+git push origin phase1/implement-page-struct
 
-# 6. Open a PR on GitHub: phase-1/implement-page-struct → phase-1
+# 6. Open a PR on GitHub: phase1/implement-page-struct → phase-1
 ```
 
 ---
@@ -190,14 +195,14 @@ git diff
 git pull origin phase-1
 
 # New working branch
-git checkout -b phase-1/my-feature
+git checkout -b phase1/my-feature
 
 # Stage and commit
 git add <file>
 git commit -m "feat(scope): description"
 
 # Push
-git push origin phase-1/my-feature
+git push origin phase1/my-feature
 
 # Undo last commit (keep changes)
 git reset --soft HEAD~1
